@@ -11,7 +11,7 @@ const { createState } = require('../utils/state')
 const stateStore = new Map()
 
 const initAuth = async (req, res) => {
-    const redirectUri = `http://localhost:${config.app_port}/auth/callback`
+    const redirectUri = `${config.api.domain}:${config.app_port}/auth/callback`
     
     if (req.query.state) {
         stateStore.delete(req.query.state)
@@ -21,7 +21,7 @@ const initAuth = async (req, res) => {
 
     const state = createState()
     stateStore.set(state, codeVerifier)
-    res.cookie(`STATE_${state}`, codeVerifier, { httpOnly: true, sameSite: 'lax' })
+    //res.cookie(`STATE_${state}`, codeVerifier, { httpOnly: true, sameSite: 'lax' })
 
     const authBaseURL = `${config.api.environment}/a/consumer/api/v0/oidc/auth`
     const scopesParameterEncoded = `?scope=${encodeURIComponent('openid profile https://api.banno.com/consumer/auth/accounts.readonly')}`
@@ -56,7 +56,7 @@ const initAuth = async (req, res) => {
 }
 
 const handleAuthCallback = async (req, res) => {
-    const redirectUri = `http://localhost:${config.app_port}/auth/callback`
+    const redirectUri = `${config.api.domain}:${config.app_port}/auth/callback`
     if (!req.query.code || !req.query.state) {
         return res.status(400).send('Auth error: Missing code or state')
     }

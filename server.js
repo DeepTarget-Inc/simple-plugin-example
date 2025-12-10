@@ -1,4 +1,4 @@
-/*
+﻿/*
  * Copyright 2020 Jack Henry & Associates, Inc.®
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -22,6 +22,16 @@
 
 const express = require('express')
 const app = express()
+const fs = require('fs');
+const https = require('https');
+
+try {
+    configSSL = require('../config_ssl');
+  } catch (error) {
+     console.error("Error loading config_ssl:", error.message);
+     configSSL = null;
+}
+
 
 const config = require('./config')
 const authRouter = require('./routes/auth')
@@ -41,6 +51,27 @@ app.get('/static', (req, res) => {
     res.render('pages/static')
 })
 
-app.listen(config.app_port, () => {
-    console.log(`App running at http://localhost:${config.app_port}`)
-})
+
+const configSelected = config.ssl == null? configSSL : config;
+
+var caArray=[];
+for(let value of configSelected.ssl.ca)
+    caArray.push(fs.readFileSync(configSelected.ssl.path + value));
+
+const server = https.createServer({
+    key: fs.readFileSync(configSelected.ssl.path + configSelected.ssl.key),
+    cert: fs.readFileSync(configSelected.ssl.path + configSelected.ssl.cert),
+	  passphrase: configSelected.reserved_variable1,
+    ca: caArray,
+    dhparam: fs.readFileSync(configSelected.ssl.path + 'dhparams.pem'),
+    ciphers: [
+      'ECDHE-ECDSA-AES128-GCM-SHA256',
+      'ECDHE-RSA-AES128-GCM-SHA256',
+      'ECDHE-ECDSA-AES256-GCM-SHA384',
+      'ECDHE-RSA-AES256-GCM-SHA384',
+      'DHE-RSA-AES128-GCM-SHA256',
+      'DHE-RSA-AES256-GCM-SHA384'
+    ].join(':'),
+    honorCipherOrder: true
+  }, app) 
+server.listen(config.app_port, '0.0.0.0',  () => console.log(`DeepTarget Banno Plugin Server listening on ${config.app_port}`))
